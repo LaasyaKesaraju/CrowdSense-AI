@@ -1,0 +1,779 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CrowdSense AI</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f7;
+  --surface: #fcfcfb;
+  --surface-2: #f3f2ee;
+  --ink: #0b0b0b;
+  --ink-2: #52514e;
+  --muted: #898781;
+  --grid: #e1e0d9;
+  --axis: #c3c2b7;
+  --border: rgba(11, 11, 11, 0.10);
+  --series-1: #2a78d6;
+  --accent: #2a78d6;
+  --good: #0ca30c;
+  --warning: #fab219;
+  --serious: #ec835a;
+  --critical: #d03b3b;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --font: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0d0d0d;
+    --surface: #1a1a19;
+    --surface-2: #232321;
+    --ink: #ffffff;
+    --ink-2: #c3c2b7;
+    --muted: #898781;
+    --grid: #2c2c2a;
+    --axis: #383835;
+    --border: rgba(255, 255, 255, 0.10);
+    --series-1: #3987e5;
+    --accent: #3987e5;
+    --shadow: none;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0d0d0d;
+  --surface: #1a1a19;
+  --surface-2: #232321;
+  --ink: #ffffff;
+  --ink-2: #c3c2b7;
+  --muted: #898781;
+  --grid: #2c2c2a;
+  --axis: #383835;
+  --border: rgba(255, 255, 255, 0.10);
+  --series-1: #3987e5;
+  --accent: #3987e5;
+  --shadow: none;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--page);
+  color: var(--ink);
+  font: 14px/1.45 var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select { font: inherit; color: inherit; }
+
+.wrap { max-width: 1440px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
+
+/* ---------- header ---------- */
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.brand { display: flex; align-items: baseline; gap: 10px; margin-right: auto; }
+.brand h1 { margin: 0; font-size: 20px; font-weight: 650; letter-spacing: -0.01em; }
+.brand span { color: var(--ink-2); }
+.conn { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); font-size: 13px; }
+.conn i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.conn.live i { background: var(--good); box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 25%, transparent); }
+.conn.down i { background: var(--critical); }
+.source-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.source-form select, .source-form input[type=text] {
+  height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface); min-width: 0;
+}
+.source-form input[type=text] { width: 240px; }
+.btn {
+  height: 34px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--surface); cursor: pointer;
+}
+.btn:hover { background: var(--surface-2); }
+.btn.primary { background: var(--accent); border-color: transparent; color: #fff; }
+.btn.primary:hover { filter: brightness(1.08); }
+.icon-btn { width: 34px; padding: 0; display: inline-grid; place-items: center; }
+
+/* ---------- cards ---------- */
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  box-shadow: var(--shadow); padding: 16px; min-width: 0;
+}
+.card h2 { margin: 0 0 12px; font-size: 14px; font-weight: 600; }
+.card h2 small { color: var(--muted); font-weight: 400; margin-left: 6px; }
+
+/* ---------- alert banner ---------- */
+.banner {
+  display: grid; grid-template-columns: auto 1fr auto; gap: 4px 14px; align-items: center;
+  border-left: 6px solid var(--status, var(--muted)); padding: 14px 16px;
+}
+.banner .ico { grid-row: span 2; color: var(--status, var(--muted)); display: grid; }
+.banner .ico svg { width: 30px; height: 30px; }
+.banner .headline { font-size: 17px; font-weight: 650; }
+.banner .headline .meta { font-weight: 400; color: var(--ink-2); font-size: 14px; margin-left: 8px; }
+.banner .detail { color: var(--ink-2); grid-column: 2; }
+.banner .since { grid-row: span 2; color: var(--muted); font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+.banner.pulse { animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { background: color-mix(in srgb, var(--status) 9%, var(--surface)); } }
+@media (prefers-reduced-motion: reduce) { .banner.pulse { animation: none; } }
+
+/* ---------- main grid ---------- */
+.main { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr); gap: 16px; align-items: start; }
+.side, .left { display: grid; gap: 16px; min-width: 0; }
+.video-card { padding: 0; overflow: hidden; }
+.video-box { position: relative; background: #000; aspect-ratio: 16 / 9; }
+.video-box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
+.video-box .nosignal {
+  position: absolute; inset: 0; display: none; place-items: center; text-align: center;
+  color: #c3c2b7; padding: 24px;
+}
+.video-box.off .nosignal { display: grid; }
+.video-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 10px 16px; color: var(--ink-2); font-size: 13px; }
+.video-meta b { color: var(--ink); font-weight: 500; }
+
+/* ---------- KPI tiles ---------- */
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tile { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow); }
+.tile .label { color: var(--ink-2); font-size: 13px; }
+.tile .value { font-size: 30px; font-weight: 650; line-height: 1.15; margin-top: 4px; letter-spacing: -0.01em; }
+.tile .value small { font-size: 15px; font-weight: 500; color: var(--ink-2); margin-left: 3px; }
+.tile .sub { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+
+/* ---------- zone map ---------- */
+.zones { display: grid; gap: 4px; }
+.zone {
+  position: relative; border-radius: 8px; padding: 8px 10px; min-height: 74px;
+  background: color-mix(in srgb, var(--status) 16%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--status) 45%, transparent);
+  cursor: default; transition: background-color .3s;
+}
+.zone .st { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; }
+.zone .st svg { width: 13px; height: 13px; color: var(--status); flex: none; }
+.zone .cri { font-size: 20px; font-weight: 650; margin-top: 2px; }
+.zone .cri small { font-size: 12px; font-weight: 400; color: var(--ink-2); }
+.zone .n { color: var(--ink-2); font-size: 12px; }
+.zone .st .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zone .cf {
+  margin-left: auto; flex: none; font-size: 10.5px; font-weight: 600; padding: 0 5px;
+  border-radius: 4px; background: var(--surface); border: 1px solid var(--border); color: var(--ink-2);
+}
+.zone.worst { outline: 2px solid var(--ink); outline-offset: 1px; }
+.zone .proj { color: var(--muted); font-size: 11.5px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- density projection (experimental) ---------- */
+.proj-rows { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; }
+.proj-rows span { color: var(--ink-2); }
+.proj-rows b { font-variant-numeric: tabular-nums; font-weight: 600; }
+.proj-verdict { margin: 10px 0 6px; font-weight: 600; }
+.proj-note { color: var(--muted); font-size: 12px; margin-top: 4px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; color: var(--ink-2); font-size: 12px; }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.legend svg { width: 12px; height: 12px; }
+
+/* ---------- settings ---------- */
+.setting { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; margin-bottom: 12px; }
+.setting label { color: var(--ink-2); }
+.setting output { font-variant-numeric: tabular-nums; font-weight: 600; }
+.setting input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); }
+.setting .hint { grid-column: 1 / -1; color: var(--muted); font-size: 12px; }
+.toggle { display: flex; align-items: center; gap: 8px; color: var(--ink-2); cursor: pointer; }
+.toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
+
+/* ---------- charts ---------- */
+.charts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.chart { position: relative; height: 200px; }
+.chart svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.chart .gridline { stroke: var(--grid); stroke-width: 1; }
+.chart .baseline { stroke: var(--axis); stroke-width: 1; }
+.chart .tick { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.chart .line { fill: none; stroke: var(--series-1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .area { fill: var(--series-1); opacity: .10; }
+.chart .thr { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 4; }
+.chart .thr-label { fill: var(--muted); font-size: 10.5px; }
+.chart .cross { stroke: var(--axis); stroke-width: 1; }
+.chart .dot { fill: var(--series-1); stroke: var(--surface); stroke-width: 2; }
+.chart .empty { fill: var(--muted); font-size: 13px; }
+.tooltip {
+  position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; padding: 6px 9px; font-size: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.12);
+  white-space: nowrap; transform: translate(-50%, calc(-100% - 12px)); display: none; z-index: 2;
+}
+.tooltip b { font-size: 14px; }
+.tooltip .t { color: var(--muted); }
+details.data { margin-top: 8px; color: var(--ink-2); font-size: 12.5px; }
+details.data summary { cursor: pointer; color: var(--muted); }
+
+/* ---------- tables ---------- */
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; color: var(--muted); font-weight: 500; padding: 6px 10px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+td { padding: 7px 10px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.time { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink-2); }
+.lvl { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; white-space: nowrap; }
+.lvl svg { width: 14px; height: 14px; color: var(--status); }
+.table-scroll { overflow-x: auto; max-height: 320px; overflow-y: auto; }
+.empty-row td { color: var(--muted); text-align: center; padding: 18px; }
+.error-text { color: var(--critical); }
+
+@media (max-width: 1080px) {
+  /* Single column: flatten both columns so the order is video, numbers, zones, charts, controls. */
+  .main { grid-template-columns: 1fr; }
+  .left, .side { display: contents; }
+  .video-card { order: 1; }
+  .tiles { order: 2; grid-template-columns: repeat(4, 1fr); }
+  .zones-card, .projection-card { order: 3; }
+  .charts { order: 4; }
+  .controls-card { order: 5; }
+}
+@media (max-width: 760px) {
+  .charts { grid-template-columns: 1fr; }
+  .tiles { grid-template-columns: 1fr 1fr; }
+  .table-scroll table { min-width: 760px; }
+  .source-form { width: 100%; }
+  .source-form select, .source-form input[type=text] { flex: 1 1 160px; width: auto; }
+  .banner { grid-template-columns: auto 1fr; }
+  .banner .since { grid-row: auto; grid-column: 2; text-align: left; }
+  .tile .value { font-size: 26px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <h1>CrowdSense AI</h1>
+      <span>Live crowd risk monitor</span>
+    </div>
+    <span class="conn" id="conn"><i></i><span>Connecting…</span></span>
+    <form class="source-form" id="sourceForm">
+      <select id="sourceSelect" aria-label="Video source"></select>
+      <input type="text" id="sourceCustom" placeholder="rtsp://… or file path" hidden aria-label="Custom source">
+      <button class="btn primary" type="submit">Switch</button>
+    </form>
+    <button class="btn icon-btn" id="themeBtn" title="Toggle light/dark" aria-label="Toggle light or dark theme">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    </button>
+  </header>
+
+  <section class="card banner" id="banner" aria-live="polite">
+    <div class="ico" id="bannerIcon"></div>
+    <div class="headline" id="bannerHead">Waiting for the first frame…</div>
+    <div class="since" id="bannerSince"></div>
+    <div class="detail" id="bannerDetail">The model is loading. This takes a few seconds the first time.</div>
+  </section>
+
+  <div class="main">
+    <div class="left">
+    <section class="card video-card">
+      <div class="video-box off" id="videoBox">
+        <img id="video" alt="Live annotated video with zone risk overlay and tracked people">
+        <div class="nosignal" id="noSignal">Waiting for video…</div>
+      </div>
+      <div class="video-meta" id="videoMeta"></div>
+    </section>
+
+    <div class="charts">
+      <section class="card">
+        <h2>People in view <small>last 5 minutes</small></h2>
+        <div class="chart" id="chartPeople"></div>
+        <details class="data" id="dataPeople"><summary>Show data</summary><div></div></details>
+      </section>
+      <section class="card">
+        <h2>Highest zone risk (CRI %) <small>last 5 minutes</small></h2>
+        <div class="chart" id="chartCri"></div>
+        <details class="data" id="dataCri"><summary>Show data</summary><div></div></details>
+      </section>
+    </div>
+    </div>
+
+    <div class="side">
+      <div class="tiles">
+        <div class="tile">
+          <div class="label">People in view</div>
+          <div class="value" id="kPeople">–</div>
+          <div class="sub" id="kPeopleSub">&nbsp;</div>
+        </div>
+        <div class="tile">
+          <div class="label">Highest zone risk</div>
+          <div class="value" id="kCri">–</div>
+          <div class="sub" id="kCriSub">&nbsp;</div>
+        </div>
+        <div class="tile">
+          <div class="label">Analysis speed</div>
+          <div class="value" id="kFps">–</div>
+          <div class="sub" id="kFpsSub">&nbsp;</div>
+        </div>
+        <div class="tile">
+          <div class="label">Session peak</div>
+          <div class="value" id="kPeak">–</div>
+          <div class="sub" id="kPeakSub">&nbsp;</div>
+        </div>
+      </div>
+
+      <section class="card zones-card">
+        <h2>Zone risk map <small>hover a zone for its breakdown</small></h2>
+        <div class="zones" id="zones"></div>
+        <div class="legend" id="legend"></div>
+      </section>
+
+      <section class="card projection-card">
+        <h2 id="projTitle">Density projection (2 s ahead, baseline) <small>experimental</small></h2>
+        <div class="proj-rows">
+          <span>Linear trend MAE</span><b id="projMaeTrend">—</b>
+          <span>Baseline (no change) MAE</span><b id="projMaePersist">—</b>
+          <span>Scored projections</span><b id="projScored">—</b>
+        </div>
+        <div class="proj-verdict" id="projVerdict">Not enough scored projections yet (0/50)</div>
+        <div class="proj-note">MAE in persons per zone, measured against this video's tracked counts, not ground truth.</div>
+        <div class="proj-note">Projected person count only; not a risk or stampede prediction.</div>
+      </section>
+
+      <section class="card controls-card">
+        <h2>Controls</h2>
+        <div class="setting">
+          <label for="capRange">Zone capacity (people = "full")</label>
+          <output id="capOut">8</output>
+          <input type="range" id="capRange" min="2" max="40" step="1" value="8">
+          <span class="hint">Lower = more sensitive density alerts.</span>
+        </div>
+        <div class="setting">
+          <label for="confRange">Detection confidence</label>
+          <output id="confOut">0.35</output>
+          <input type="range" id="confRange" min="0.10" max="0.90" step="0.05" value="0.35">
+          <span class="hint">Lower finds more people but adds false detections.</span>
+        </div>
+        <label class="toggle"><input type="checkbox" id="soundToggle"> Sound + desktop alert on High risk / Critical</label>
+      </section>
+    </div>
+  </div>
+
+  <section class="card">
+    <h2>Alert log <small id="alertLogLabel">every change of alert level, saved in the server's SQLite database</small></h2>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Time</th><th>Level</th><th>Zone</th><th class="num">CRI</th><th class="num">People</th><th>Reason</th><th>Advisory</th></tr></thead>
+        <tbody id="events"><tr class="empty-row"><td colspan="7">No alerts yet.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  // ---------------------------------------------------------------- levels
+  const ICONS = {
+    normal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>',
+    moderate: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.2v.1"/></svg>',
+    high: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L2 20.5h20L12 3z"/><path d="M12 10v4.5M12 17.6v.1"/></svg>',
+    critical: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5h8L21.5 8v8L16 21.5H8L2.5 16V8z"/><path d="M12 7.5v6M12 16.6v.1"/></svg>',
+  };
+  const LEVELS = {
+    normal:   { label: "Normal",    color: "var(--good)" },
+    moderate: { label: "Moderate",  color: "var(--warning)" },
+    high:     { label: "High risk", color: "var(--serious)" },
+    critical: { label: "Critical",  color: "var(--critical)" },
+  };
+  // Alert levels ("HIGH RISK") and zone states ("Dense") both map onto the same four keys.
+  const KEY = { "NORMAL": "normal", "MODERATE": "moderate", "HIGH RISK": "high", "CRITICAL": "critical",
+                "Normal": "normal", "Moderate": "moderate", "Dense": "high", "Risky": "critical" };
+  const keyOf = (s) => KEY[s] || "normal";
+  const lvlHtml = (s) => { const k = keyOf(s); return `<span class="lvl" style="--status:${LEVELS[k].color}">${ICONS[k]}${LEVELS[k].label}</span>`; };
+
+  const $ = (id) => document.getElementById(id);
+  const pct = (x) => Math.round((x || 0) * 100);
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const clock = (ts) => new Date(ts * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const zoneName = (z) => z ? `R${z[0] + 1}·C${z[1] + 1}` : "–";
+
+  // ---------------------------------------------------------------- theme
+  const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+                  set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+  const savedTheme = store.get("cs-theme");
+  if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+  $("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.dataset.theme
+      || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    const next = cur === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    store.set("cs-theme", next);
+    peopleChart.draw(); criChart.draw();
+  });
+
+  // ---------------------------------------------------------------- legend
+  $("legend").innerHTML = ["normal", "moderate", "high", "critical"].map((k) =>
+    `<span style="color:${LEVELS[k].color}">${ICONS[k]}<span style="color:var(--ink-2)">${LEVELS[k].label}</span></span>`).join("")
+    + '<span><b style="font-size:10.5px">CF</b>&nbsp;counter-flow</span>';
+
+  // ---------------------------------------------------------------- chart
+  const WINDOW_S = 300;
+  class LineChart {
+    constructor(el, opts) {
+      this.el = el; this.opts = opts; this.data = [];
+      el.innerHTML = '<svg role="img"></svg><div class="tooltip"></div>';
+      this.svg = el.querySelector("svg");
+      this.svg.setAttribute("aria-label", opts.title);
+      this.tip = el.querySelector(".tooltip");
+      this.hoverT = null;
+      el.addEventListener("pointermove", (e) => this.hover(e));
+      el.addEventListener("pointerleave", () => { this.hoverT = null; this.draw(); });
+      new ResizeObserver(() => this.draw()).observe(el);
+    }
+    push(t, v) {
+      const d = this.data;
+      if (d.length && t - d[d.length - 1].t < 0.5) d[d.length - 1] = { t, v };  // max ~2 points/s
+      else d.push({ t, v });
+      const cutoff = t - WINDOW_S - 5;
+      while (d.length && d[0].t < cutoff) d.shift();
+    }
+    set(points) { this.data = points; }
+    geom() {
+      const w = this.el.clientWidth, h = this.el.clientHeight;
+      const m = { l: 34, r: this.opts.thresholds ? 58 : 10, t: 8, b: 22 };
+      const t1 = this.now || (Date.now() / 1000), t0 = t1 - WINDOW_S;
+      let yMax = this.opts.yMax;
+      if (!yMax) {
+        const mx = Math.max(4, ...this.data.map((p) => p.v));
+        const step = mx <= 10 ? 2 : mx <= 25 ? 5 : mx <= 50 ? 10 : 20;
+        yMax = Math.ceil(mx * 1.1 / step) * step;
+      }
+      return { w, h, m, t0, t1, yMax,
+        x: (t) => m.l + (t - t0) / (t1 - t0) * (w - m.l - m.r),
+        y: (v) => m.t + (1 - v / yMax) * (h - m.t - m.b) };
+    }
+    draw() {
+      const g = this.geom(), { w, h, m, x, y, yMax } = g;
+      if (w <= 0) return;
+      this.svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+      const parts = [];
+      const nT = 4, step = yMax / nT;
+      for (let i = 0; i <= nT; i++) {
+        const v = step * i, yy = y(v);
+        parts.push(`<line class="${i === 0 ? "baseline" : "gridline"}" x1="${m.l}" x2="${w - m.r}" y1="${yy}" y2="${yy}"/>`);
+        parts.push(`<text class="tick" x="${m.l - 6}" y="${yy + 4}" text-anchor="end">${this.opts.fmtTick(v)}</text>`);
+      }
+      for (let k = 0; k <= 5; k++) {
+        const t = g.t1 - k * 60, xx = x(t);
+        parts.push(`<text class="tick" x="${xx}" y="${h - 5}" text-anchor="${k === 0 ? "end" : k === 5 ? "start" : "middle"}">${k === 0 ? "now" : `−${k}m`}</text>`);
+      }
+      (this.opts.thresholds || []).forEach(([v, label]) => {
+        const yy = y(v);
+        parts.push(`<line class="thr" x1="${m.l}" x2="${w - m.r}" y1="${yy}" y2="${yy}"/>`);
+        parts.push(`<text class="thr-label" x="${w - m.r + 6}" y="${yy + 4}">${label}</text>`);
+      });
+      const pts = this.data.filter((p) => p.t >= g.t0);
+      if (pts.length > 1) {
+        const line = pts.map((p, i) => `${i ? "L" : "M"}${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join("");
+        parts.push(`<path class="area" d="${line}L${x(pts[pts.length - 1].t).toFixed(1)},${y(0)}L${x(pts[0].t).toFixed(1)},${y(0)}Z"/>`);
+        parts.push(`<path class="line" d="${line}"/>`);
+      } else {
+        parts.push(`<text class="empty" x="${(m.l + w - m.r) / 2}" y="${h / 2}" text-anchor="middle">Collecting data…</text>`);
+      }
+      this.tip.style.display = "none";
+      if (this.hoverT != null && pts.length) {
+        let best = pts[0];
+        for (const p of pts) if (Math.abs(p.t - this.hoverT) < Math.abs(best.t - this.hoverT)) best = p;
+        const cx = x(best.t), cy = y(best.v);
+        parts.push(`<line class="cross" x1="${cx}" x2="${cx}" y1="${m.t}" y2="${h - m.b}"/>`);
+        parts.push(`<circle class="dot" cx="${cx}" cy="${cy}" r="5"/>`);
+        this.tip.innerHTML = `<b>${this.opts.fmtValue(best.v)}</b> <span class="t">${clock(best.t)}</span>`;
+        this.tip.style.left = `${Math.min(Math.max(cx, 60), w - 60)}px`;
+        this.tip.style.top = `${cy}px`;
+        this.tip.style.display = "block";
+      }
+      this.svg.innerHTML = parts.join("");
+    }
+    hover(e) {
+      const r = this.el.getBoundingClientRect(), g = this.geom();
+      const frac = (e.clientX - r.left - g.m.l) / (g.w - g.m.l - g.m.r);
+      this.hoverT = frac < 0 || frac > 1 ? null : g.t0 + frac * (g.t1 - g.t0);
+      this.draw();
+    }
+  }
+
+  const peopleChart = new LineChart($("chartPeople"), {
+    title: "People in view over the last 5 minutes",
+    fmtTick: (v) => Math.round(v), fmtValue: (v) => `${Math.round(v)} people`,
+  });
+  const criChart = new LineChart($("chartCri"), {
+    title: "Highest zone CRI percent over the last 5 minutes",
+    yMax: 100, fmtTick: (v) => `${Math.round(v)}`, fmtValue: (v) => `${Math.round(v)}% CRI`,
+    thresholds: [[30, "Moderate"], [60, "High risk"], [80, "Critical"]],
+  });
+
+  function renderDataTable(details, chart, unit) {
+    if (!details.open) return;
+    const rows = chart.data.slice(-12).reverse()
+      .map((p) => `<tr><td class="time">${clock(p.t)}</td><td class="num">${Math.round(p.v)}${unit}</td></tr>`).join("");
+    details.querySelector("div").innerHTML =
+      `<table><thead><tr><th>Time</th><th class="num">Value</th></tr></thead><tbody>${rows || '<tr class="empty-row"><td colspan="2">No data yet.</td></tr>'}</tbody></table>`;
+  }
+
+  let drawQueued = false;
+  function queueDraw() {
+    if (drawQueued) return;
+    drawQueued = true;
+    setTimeout(() => requestAnimationFrame(() => {
+      drawQueued = false;
+      peopleChart.now = criChart.now = Date.now() / 1000;
+      peopleChart.draw(); criChart.draw();
+      renderDataTable($("dataPeople"), peopleChart, "");
+      renderDataTable($("dataCri"), criChart, "%");
+    }), 400);
+  }
+  setInterval(queueDraw, 1000);  // keep the time axis moving even if updates pause
+  $("dataPeople").addEventListener("toggle", queueDraw);
+  $("dataCri").addEventListener("toggle", queueDraw);
+
+  // ---------------------------------------------------------------- render state
+  let lastLevel = null, lastEventsFetch = 0, settingsSynced = false;
+
+  // ---------------------------------------------------------------- density projection (experimental)
+  // ---- ui-logic:begin -- pure display functions (no DOM); run directly by tests/test_ui_logic.py
+  const VERDICT = {
+    persistence: "Baseline (no change) is currently more accurate",
+    trend: "Linear trend is currently more accurate",
+    tie: "Both methods are equally accurate so far",
+  };
+  const MIN_SCORED_FOR_VERDICT = 50;  // fewer scored projections than this: no verdict (display only)
+  const fmtMae = (v) => (v === null || v === undefined) ? "—" : Number(v).toFixed(2);
+
+  function verdictText(p) {
+    const scored = p && p.scored ? p.scored : 0;
+    if (scored < MIN_SCORED_FOR_VERDICT || !p.more_accurate) {
+      return `Not enough scored projections yet (${scored}/${MIN_SCORED_FOR_VERDICT})`;
+    }
+    return VERDICT[p.more_accurate];
+  }
+
+  function zoneProjectionLine(p, zoneId) {
+    const h = p && p.horizon_s != null ? p.horizon_s : 2;
+    const z = p && (p.zones || []).find((q) => q.id[0] === zoneId[0] && q.id[1] === zoneId[1]);
+    if (z && z.status !== "ok") return "insufficient history";
+    const v = z && z.projected_count_trend != null ? Number(z.projected_count_trend).toFixed(1) : "—";
+    return `trend proj. (${h} s, exp.): ${v}`;
+  }
+
+  function alertLogLabel(dbPath) {
+    return dbPath ? `every change of alert level, saved in ${dbPath}`
+                  : "every change of alert level, saved in the server's SQLite database";
+  }
+  // ---- ui-logic:end
+
+  function renderProjectionPanel(p) {
+    const h = p && p.horizon_s != null ? p.horizon_s : 2;
+    $("projTitle").innerHTML = `Density projection (${h} s ahead, baseline) <small>experimental</small>`;
+    const scored = p && p.scored ? p.scored : 0;
+    // Before anything is scored (or right after a reset) show "—", never 0 or old values.
+    $("projMaeTrend").textContent = scored ? fmtMae(p.mae_trend) : "—";
+    $("projMaePersist").textContent = scored ? fmtMae(p.mae_persistence) : "—";
+    $("projScored").textContent = scored ? scored.toLocaleString() : "—";
+    $("projVerdict").textContent = verdictText(p);
+  }
+
+  function render(s) {
+    renderProjectionPanel(s.projection);
+    const box = $("videoBox");
+    if (s.error || !s.running) {
+      box.classList.add("off");
+      $("noSignal").innerHTML = s.error ? `<span class="error-text">${esc(s.error)}</span>` : "Waiting for video…";
+    } else if (s.frames) {
+      box.classList.remove("off");
+    }
+    $("videoMeta").innerHTML = [
+      `Source <b>${esc(s.source || "–")}</b>`,
+      s.source_kind ? `Type <b>${esc(s.source_kind)}</b>` : "",
+      s.frame_size ? `Analysed at <b>${s.frame_size[0]}×${s.frame_size[1]}</b>` : "",
+      s.frames ? `Frames analysed <b>${s.frames.toLocaleString()}</b>` : "",
+      s.dense_crowd_warning ? `<span class="error-text">Dense crowd: box counts may undercount</span>` : "",
+    ].filter(Boolean).join("");
+
+    if (!s.alert) {
+      if (s.error) {
+        $("bannerHead").textContent = "Video source unavailable";
+        $("bannerDetail").textContent = s.error;
+      }
+      return;
+    }
+
+    // banner
+    const k = keyOf(s.level), lv = LEVELS[k], a = s.alert;
+    const banner = $("banner");
+    banner.style.setProperty("--status", lv.color);
+    banner.classList.toggle("pulse", k === "critical" || k === "high");
+    $("bannerIcon").innerHTML = ICONS[k];
+    $("bannerHead").innerHTML = `${lv.label}<span class="meta">worst zone ${zoneName(a.zone)} · CRI ${pct(a.score)}%</span>`;
+    $("bannerDetail").textContent = [a.reason ? `Reason: ${a.reason}.` : a.message, a.action].filter(Boolean).join("  ");
+    $("bannerSince").innerHTML = s.level_since ? `since<br>${clock(s.level_since)}` : "";
+
+    // tiles
+    $("kPeople").textContent = s.people;
+    $("kPeopleSub").textContent = s.counterflow_zones?.length ? `counter-flow in ${s.counterflow_zones.map(zoneName).join(", ")}` : "tracked with a stable ID";
+    $("kCri").innerHTML = `${pct(a.score)}<small>%</small>`;
+    $("kCriSub").textContent = `${lv.label} · zone ${zoneName(a.zone)}`;
+    $("kFps").innerHTML = `${(s.processing_fps || 0).toFixed(1)}<small>fps</small>`;
+    $("kFpsSub").textContent = `${Math.round(s.latency_ms || 0)} ms per frame` + (s.source_fps ? ` · video ${Math.round(s.source_fps)} fps` : "");
+    if (s.peak && s.peak.ts) {
+      $("kPeak").innerHTML = `${pct(s.peak.score)}<small>%</small>`;
+      $("kPeakSub").textContent = `${zoneName(s.peak.zone)} · ${s.peak.people} people · ${clock(s.peak.ts)}`;
+    }
+
+    // zones
+    const [rows, cols] = s.grid || [3, 3];
+    const zonesEl = $("zones");
+    zonesEl.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+    const cf = new Set((s.counterflow_zones || []).map((z) => z.join(",")));
+    zonesEl.innerHTML = (s.zones || []).map((z) => {
+      const zk = keyOf(z.state), zl = LEVELS[zk];
+      const isWorst = a.zone && z.id[0] === a.zone[0] && z.id[1] === a.zone[1] && zk !== "normal";
+      const title = `Zone ${zoneName(z.id)}: ${z.count} people, CRI ${pct(z.score)}%\n` +
+        `Density ${pct(z.density)} · Flow conflict ${pct(z.flow)} · Speed ${pct(z.speed)} · Density change ${pct(z.gradient)} (points of CRI)`;
+      return `<div class="zone${isWorst ? " worst" : ""}" style="--status:${zl.color}" title="${esc(title)}">
+        <div class="st">${ICONS[zk]}<span class="lbl">${zl.label}</span>${cf.has(z.id.join(",")) ? '<span class="cf" title="Counter-flow: people moving in opposite directions">CF</span>' : ""}</div>
+        <div class="cri">${pct(z.score)}<small>%</small></div>
+        <div class="n">${z.count} ${z.count === 1 ? "person" : "people"}</div>
+        <div class="proj" title="Experimental: projected person count in this zone, not a risk prediction">${esc(zoneProjectionLine(s.projection, z.id))}</div>
+      </div>`;
+    }).join("");
+
+    // settings (sync once from the server, then the sliders own them)
+    if (!settingsSynced && s.settings) {
+      settingsSynced = true;
+      $("capRange").value = s.settings.zone_capacity; $("capOut").textContent = s.settings.zone_capacity;
+      $("confRange").value = s.settings.conf; $("confOut").textContent = Number(s.settings.conf).toFixed(2);
+    }
+
+    // charts
+    if (s.ts) {
+      peopleChart.push(s.ts, s.people);
+      criChart.push(s.ts, a.score * 100);
+      queueDraw();
+    }
+
+    // alert level changes -> log refresh + optional sound/notification
+    if (lastLevel !== null && s.level !== lastLevel) {
+      loadEvents();
+      const rank = ["normal", "moderate", "high", "critical"];
+      if (rank.indexOf(k) > rank.indexOf(keyOf(lastLevel)) && rank.indexOf(k) >= 2) notify(lv.label, a);
+    }
+    lastLevel = s.level;
+    if (Date.now() - lastEventsFetch > 10000) loadEvents();
+  }
+
+  // ---------------------------------------------------------------- alerts log
+  async function loadEvents() {
+    lastEventsFetch = Date.now();
+    try {
+      const rows = await (await fetch("/api/events?limit=100")).json();
+      $("events").innerHTML = rows.length ? rows.map((r) => `<tr>
+        <td class="time">${clock(r.ts)}</td>
+        <td>${lvlHtml(r.level)}</td>
+        <td>${esc(r.zone ? r.zone.replace(/[()\s]/g, "").split(",").map(Number).reduce((acc, v, i) => acc + (i ? `·C${v + 1}` : `R${v + 1}`), "") : "–")}</td>
+        <td class="num">${pct(r.score)}%</td>
+        <td class="num">${r.people ?? "–"}</td>
+        <td>${esc(r.reason || (r.level === "NORMAL" ? "Back to normal" : ""))}</td>
+        <td>${esc(r.action || "")}</td></tr>`).join("")
+        : '<tr class="empty-row"><td colspan="7">No alerts yet.</td></tr>';
+    } catch { /* server restarting; next update retries */ }
+  }
+
+  // ---------------------------------------------------------------- sound / desktop notification
+  let audioCtx = null;
+  $("soundToggle").addEventListener("change", (e) => {
+    if (!e.target.checked) return;
+    try { audioCtx = audioCtx || new AudioContext(); audioCtx.resume(); } catch {}
+    if ("Notification" in window && Notification.permission === "default") Notification.requestPermission();
+  });
+  function notify(label, a) {
+    if (!$("soundToggle").checked) return;
+    try {
+      const ctx = audioCtx || (audioCtx = new AudioContext());
+      [0, 0.22].forEach((delay) => {
+        const o = ctx.createOscillator(), gn = ctx.createGain();
+        o.frequency.value = label === "Critical" ? 880 : 660;
+        gn.gain.setValueAtTime(0.0001, ctx.currentTime + delay);
+        gn.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + delay + 0.02);
+        gn.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + delay + 0.18);
+        o.connect(gn).connect(ctx.destination);
+        o.start(ctx.currentTime + delay); o.stop(ctx.currentTime + delay + 0.2);
+      });
+    } catch {}
+    if ("Notification" in window && Notification.permission === "granted" && document.hidden) {
+      new Notification(`CrowdSense AI: ${label}`, { body: `Zone ${zoneName(a.zone)} · CRI ${pct(a.score)}% — ${a.reason || a.message}` });
+    }
+  }
+
+  // ---------------------------------------------------------------- controls
+  let settingsTimer = null;
+  function sendSettings() {
+    clearTimeout(settingsTimer);
+    settingsTimer = setTimeout(() => fetch("/api/settings", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ zone_capacity: Number($("capRange").value), conf: Number($("confRange").value) }),
+    }).catch(() => {}), 250);
+  }
+  $("capRange").addEventListener("input", (e) => { $("capOut").textContent = e.target.value; sendSettings(); });
+  $("confRange").addEventListener("input", (e) => { $("confOut").textContent = Number(e.target.value).toFixed(2); sendSettings(); });
+
+  async function loadInfo() {
+    try {
+      const info = await (await fetch("/api/info")).json();
+      $("alertLogLabel").textContent = alertLogLabel(info.db_path);
+    } catch { /* keep the generic label */ }
+  }
+
+  async function loadSources() {
+    try {
+      const { files, current } = await (await fetch("/api/sources")).json();
+      const sel = $("sourceSelect");
+      const opts = files.map((f) => `<option value="${esc(f)}">${esc(f.replace(/^videos\//, ""))}</option>`);
+      opts.push('<option value="0">Webcam (device 0)</option>', '<option value="1">Webcam (device 1)</option>',
+                '<option value="__custom">Custom URL / path…</option>');
+      sel.innerHTML = opts.join("");
+      if (current && [...sel.options].some((o) => o.value === current)) sel.value = current;
+    } catch {}
+  }
+  $("sourceSelect").addEventListener("change", (e) => { $("sourceCustom").hidden = e.target.value !== "__custom"; });
+  $("sourceForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const v = $("sourceSelect").value === "__custom" ? $("sourceCustom").value.trim() : $("sourceSelect").value;
+    if (!v) return;
+    const res = await fetch("/api/source", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ source: v }) });
+    if (!res.ok) { alert((await res.json()).detail || "Could not switch source."); return; }
+    peopleChart.set([]); criChart.set([]); queueDraw();
+    $("videoBox").classList.add("off"); $("noSignal").textContent = "Switching source…";
+  });
+
+  // ---------------------------------------------------------------- live connection
+  function startVideo() { $("video").src = `/video?t=${Date.now()}`; }
+
+  async function loadHistory() {
+    try {
+      const rows = await (await fetch(`/api/history?seconds=${WINDOW_S}`)).json();
+      peopleChart.set(rows.map((r) => ({ t: r.ts, v: r.people })));
+      criChart.set(rows.map((r) => ({ t: r.ts, v: r.max_cri * 100 })));
+      queueDraw();
+    } catch {}
+  }
+
+  function connect() {
+    const conn = $("conn");
+    const es = new EventSource("/api/stream");
+    es.onopen = () => {
+      conn.className = "conn live"; conn.lastChild.textContent = "Live";
+      startVideo(); loadHistory(); loadEvents();
+    };
+    es.onmessage = (e) => { try { render(JSON.parse(e.data)); } catch (err) { console.error(err); } };
+    es.onerror = () => { conn.className = "conn down"; conn.lastChild.textContent = "Reconnecting…"; };
+  }
+
+  loadInfo();
+  loadSources();
+  connect();
+})();
+</script>
+</body>
+</html>

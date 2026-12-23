@@ -1,0 +1,34 @@
+CrowdSense AI - run the Mall and UCSD Ped2 datasets live, side by side
+======================================================================
+
+From the project folder (CrowdSenseAI-2), with the venv active:
+
+  .\venv\Scripts\activate
+
+1) ONE TIME: turn the two datasets into looping videos (about 1 minute)
+
+  python tools\make_dataset_videos.py --mall mall_dataset --ucsd UCSD_Anomaly_Dataset\UCSD_Anomaly_Dataset.v1p2\UCSDped2\Test
+
+  -> videos\mall_dataset.mp4  (2,000 Mall frames, 2 fps)
+  -> videos\ucsd_ped2.mp4     (12 Ped2 test clips, 2,010 frames, 10 fps)
+
+2) Start both dashboards at once
+
+  python src\dual_dashboard.py
+
+  Open  http://127.0.0.1:8080  -> both dashboards side by side
+        http://127.0.0.1:8000  -> Mall alone
+        http://127.0.0.1:8001  -> UCSD Ped2 alone
+  Stop with Ctrl+C.
+
+  Slow laptop?  python src\dual_dashboard.py --imgsz 480
+
+Notes
+- Each side is a full, independent dashboard (own tracker, CRI, alerts,
+  projection and SQLite file: outputs\crowdsense_left.db / _right.db).
+- Both share one CPU, so each analyses fewer frames per second than a single
+  dashboard; frames that arrive while a side is busy are skipped.
+- The single dashboard still works as before:  python src\dashboard.py
+  and both new videos also appear in its source drop-down.
+- These videos are for the live demonstration. The reported results come
+  from src\evaluate.py, which reads the dataset frames directly.

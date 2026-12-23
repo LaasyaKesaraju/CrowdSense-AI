@@ -1,0 +1,25 @@
+# CrowdSense AI - ByteTrack configuration (project-local, pinned).
+#
+# Values are IDENTICAL to the stock ultralytics/cfg/trackers/bytetrack.yaml
+# shipped with ultralytics 8.4.138. It is pinned here so that results don't
+# silently change if an ultralytics upgrade changes its defaults, and so the
+# settings are visible and documented in the repository.
+#
+# Relation to the detector confidence (PersonTracker conf, default 0.35):
+# YOLO drops every box below conf BEFORE the tracker sees it. With conf 0.35,
+# all three thresholds below are lower than every incoming score, so:
+#   - every detection is a "high-score" detection (first association stage),
+#   - ByteTrack's low-score second stage (track_low..track_high) receives
+#     nothing, and
+#   - every unmatched detection may start a new track.
+# Raising track_high_thresh / new_track_thresh up to 0.35 therefore does not
+# change behaviour at conf 0.35 (checked empirically in Step 2). They only
+# matter if the detector conf is lowered below them.
+
+tracker_type: bytetrack
+track_high_thresh: 0.25   # first-stage association threshold
+track_low_thresh: 0.1     # lower bound of the low-score second stage
+new_track_thresh: 0.25    # minimum score for an unmatched detection to start a track
+track_buffer: 30          # frames a lost track is kept for re-identification (not FPS-scaled in 8.4.138)
+match_thresh: 0.8         # association cost threshold (1 - IoU, fused with score)
+fuse_score: True          # fuse detection score into the IoU cost

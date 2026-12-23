@@ -1,0 +1,17 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+outputs/
+videos/
+*.db
+
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+*backup*/
+
+UCSD_Anomaly_Dataset/
+mall_dataset/

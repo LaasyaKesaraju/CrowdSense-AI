@@ -1,0 +1,18 @@
+# Minimum versions = the versions verified in this project's venv (Python 3.12.0, Windows 11, CPU).
+#
+# Imported directly by src/, tools/ or tests/:
+ultralytics>=8.4.138    # YOLOv8 + ByteTrack; also installs torch, torchvision, opencv-python, PyYAML
+numpy>=2.5.2
+opencv-python-headless>=5.0.0.93  # provides cv2; NOTE: ultralytics also installs opencv-python (same cv2) - only one is needed
+fastapi>=0.162.0        # dashboard server (src/web/app.py)
+pydantic>=2.14.1        # request models in src/web/app.py (also a fastapi dependency)
+uvicorn>=0.54.0         # runs the dashboard (src/dashboard.py)
+PyYAML>=6.0.3           # tests/test_basic.py compares the tracker yaml (also an ultralytics dependency)
+#
+# Needed at runtime / for supported workflows, not imported by name:
+lap>=0.5.13             # ByteTrack association inside ultralytics (otherwise auto-installed at first run)
+httpx>=0.28.1           # required by fastapi.testclient.TestClient (tests/test_web_projection.py, tests/test_ui_logic.py)
+#
+# Not pip packages:
+#   models/yolov8n.pt   YOLOv8n checkpoint, expected at this path
+#   Node.js (optional)  runs the dashboard display-logic test (tests/test_ui_logic.py); skipped if absent
